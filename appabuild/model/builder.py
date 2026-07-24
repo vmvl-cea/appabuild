@@ -48,9 +48,23 @@ def to_bw_method(method_full_name: MethodFullName) -> Tuple[str, str, str]:
     matching_methods = [
         method for method in bd.methods if method_full_name in str(method[1:])
     ]
+    matching_methods_sets = set([str(method[1:]) for method in matching_methods])
+
+    # If several identical methods are found, it means they are from different ecoinvent versions
+    # e.g. 3.11 and 3.12. In such case, the project must contain a 'combined' corresponding methods,
+    # built from concatenation of methods from each ecoinvent versions. 
+    # `matching_methods` is thus defined as ('combined', <method_tuple>), where 'combined' replace 
+    # the ecoinvent version, typically 'ecoinvent-3.12'.  
+    if len(matching_methods) > 1 and len(matching_methods_sets) == 1:
+        matching_methods = [m for m in matching_methods if m[0] == 'combined']
+
     try:
         if len(matching_methods) < 1:
             raise BwMethodError(f"Cannot find method {method_full_name}.")
+        if len(matching_methods) > 1 and len(matching_methods_sets) != 1:
+            raise BwMethodError(
+                f"Too many methods matching {method_full_name}: {matching_methods}."
+            )
         if len(matching_methods) > 1:
             raise BwMethodError(
                 f"Too many methods matching {method_full_name}: {matching_methods}."
